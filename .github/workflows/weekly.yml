@@ -1,0 +1,32 @@
+name: Weekly SEO data
+
+on:
+  schedule:
+    # Every Thursday 10:00 AM India time (04:30 UTC). Search Console data for the
+    # last full week (Monday to Sunday) is complete by then.
+    - cron: "30 4 * * 4"
+  workflow_dispatch: {}   # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: read
+  id-token: write         # needed for the keyless login to Google
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+      - run: python fetch_seo.py
+        env:
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          SC_SITE: ${{ secrets.SC_SITE }}
+          GA4_PROPERTY: ${{ secrets.GA4_PROPERTY }}
